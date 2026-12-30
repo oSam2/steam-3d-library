@@ -1,20 +1,28 @@
-# Plugin Template
+# Steam 3D Library
 
-A plugin template for Millennium providing a basic boilerplate to help get started.
+A [Millennium](https://steambrew.app/) plugin inspired by classic physical PC game cases, turning the Steam Library grid into 3D cases you can grab and rotate.
 
-## Prerequisites
+It uses pure CSS 3D transforms instead of WebGL to stay light on memory and CPU, and generates a matching spine and back cover for each game using its Steam Store data (synopsis in your language, screenshots, tags, and minimum requirements).
 
-- **[Millennium](https://github.com/SteamClientHomebrew/Millennium)** >= v3.4.0
-- **[Bun](https://bun.com/)** >= v1.0.0
+![Library Grid](images/image-1.jpg)
+![3D Modal View](images/image-2.jpg)
 
-## Building
+## What it does
+
+- Replaces flat covers in the library grid with 3D cases (works with Small, Medium, and Large grid sizes).
+- Drag any cover on the grid to rotate it in 360°, or quick-click to open the game normally.
+- Click `⤢ 3D` on hover to inspect the case in a larger modal (scroll to zoom, double-click to reset, `Esc` to close).
+- Optional auto-spin on hover in the plugin settings.
+
+## Install
+
+Requires [Millennium](https://docs.steambrew.app/) and [Node.js](https://nodejs.org/).
 
 ```bash
-# Install frontend npm modules
-$ bun install
-
-# Build the plugins frontend
-$ bun run build
+git clone https://github.com/osam2/steam-3d-library.git
+cd steam-3d-library
+npm install
+npm run build
 ```
 
-That's it! Millennium & starlight (plugin compiler) will automatically set up your plugin! You can enable it in Millennium Settings.
+This builds `com.steam3d.library.star` and copies it straight into your Steam Millennium plugins folder. Open Steam, go to Millennium Settings → Plugins, and enable **Steam 3D Library**.
