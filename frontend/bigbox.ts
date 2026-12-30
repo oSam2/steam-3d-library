@@ -30,6 +30,7 @@ export interface SteamStoreDetails {
 export interface PluginSettings {
 	always3DShelf: boolean;
 	hoverAutoSpin: boolean;
+	shelfTilt: 'left' | 'right';
 }
 
 export const MODERN_CASE_DIMENSIONS: BoxDimensions = {
@@ -172,6 +173,20 @@ export async function fetchSteamStoreDetails(appId: string): Promise<SteamStoreD
 	}
 }
 
+export function getLocalSteamAppName(appId: string): string | undefined {
+	const cleanId = Number(appId.replace(/\D/g, ''));
+	if (!cleanId) return undefined;
+	try {
+		const overview = (window as any).appStore?.GetAppOverviewByAppID?.(cleanId);
+		if (typeof overview?.display_name === 'string' && overview.display_name.trim()) {
+			return overview.display_name.trim();
+		}
+	} catch {
+		// Ignore if appStore is unavailable
+	}
+	return undefined;
+}
+
 export function getSteamFallbackAssets(appId: string, coverUrl?: string): SteamFallbackAssets {
 	const cleanId = appId.replace(/\D/g, '');
 	const base = `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${cleanId}`;
@@ -188,15 +203,16 @@ export function getPluginSettings(): PluginSettings {
 	try {
 		const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
 		if (!raw) {
-			return { always3DShelf: true, hoverAutoSpin: false };
+			return { always3DShelf: true, hoverAutoSpin: false, shelfTilt: 'right' };
 		}
 		const parsed = JSON.parse(raw);
 		return {
 			always3DShelf: parsed?.always3DShelf !== undefined ? Boolean(parsed.always3DShelf) : true,
 			hoverAutoSpin: parsed?.hoverAutoSpin !== undefined ? Boolean(parsed.hoverAutoSpin) : false,
+			shelfTilt: parsed?.shelfTilt === 'left' ? 'left' : 'right',
 		};
 	} catch {
-		return { always3DShelf: true, hoverAutoSpin: false };
+		return { always3DShelf: true, hoverAutoSpin: false, shelfTilt: 'right' };
 	}
 }
 

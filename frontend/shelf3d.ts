@@ -1,5 +1,6 @@
 import {
 	fetchSteamStoreDetails,
+	getLocalSteamAppName,
 	getPluginSettings,
 	getSteamFallbackAssets,
 	SteamStoreDetails,
@@ -10,8 +11,12 @@ const STYLE_ID = 'bigbox-inline-3d-styles';
 const PROCESSED_ATTR = 'data-bigbox-inline';
 
 const REST_ROT_X = 4;
-const REST_ROT_Y = -18;
-const BOX_SCALE = 0.9;
+const TILT_DEG = 22;
+const BOX_SCALE = 0.94;
+
+function getRestRotY(): number {
+	return getPluginSettings().shelfTilt === 'left' ? TILT_DEG : -TILT_DEG;
+}
 
 export type ExpandModalHandler = (appId: string, title?: string, coverUrl?: string) => void;
 
@@ -59,69 +64,63 @@ function isLibraryGridCover(img: HTMLImageElement): boolean {
 
 function createProceduralSpine(
 	doc: Document,
-	logoUrl: string,
+	_coverUrl: string,
 	boxHeight: number,
 	boxDepth: number,
-	gameName?: string
+	_gameName?: string,
+	developer?: string
 ): HTMLElement {
 	const spine = doc.createElement('div');
 	spine.className = 'bigbox-inline-spine';
-	spine.style.position = 'relative';
+	Object.assign(spine.style, {
+		position: 'relative',
+		overflow: 'hidden',
+		backgroundColor: '#161a22',
+		backgroundImage:
+			'linear-gradient(90deg, rgba(0,0,0,0.35) 0%, rgba(255,255,255,0.05) 30%, rgba(255,255,255,0.02) 70%, rgba(0,0,0,0.35) 100%), url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'64\' height=\'64\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'2\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'0.05\'/%3E%3C/svg%3E")',
+	});
 
 	const badge = doc.createElement('div');
 	badge.textContent = 'PC';
 	Object.assign(badge.style, {
 		position: 'absolute',
 		top: '6px',
+		zIndex: '2',
 		fontSize: `${Math.max(5, Math.round(boxDepth * 0.24))}px`,
 		fontWeight: '800',
-		color: 'rgba(255,255,255,0.5)',
-		border: '1px solid rgba(255,255,255,0.25)',
+		color: 'rgba(255,255,255,0.68)',
+		border: '1px solid rgba(255,255,255,0.3)',
 		padding: '1px 2px',
 		borderRadius: '2px',
 	});
 	spine.appendChild(badge);
 
-	if (gameName) {
-		const title = doc.createElement('span');
-		title.textContent = gameName;
-		const maxLenPx = boxHeight * 0.78;
-		const baseFont = Math.max(7, boxDepth * 0.42);
-		const fitFont = maxLenPx / Math.max(1, gameName.length * 0.58);
-		const fontSize = Math.max(5.5, Math.min(baseFont, fitFont));
-		Object.assign(title.style, {
+	if (developer) {
+		const dev = doc.createElement('span');
+		dev.textContent = developer.split(',')[0].trim();
+		const maxLenPx = boxHeight * 0.55;
+		const baseFont = Math.max(6, boxDepth * 0.34);
+		const fitFont = maxLenPx / Math.max(1, dev.textContent.length * 0.58);
+		const fontSize = Math.max(5, Math.min(baseFont, fitFont));
+		Object.assign(dev.style, {
+			position: 'absolute',
+			bottom: '10px',
+			zIndex: '2',
 			fontSize: `${fontSize.toFixed(1)}px`,
 			fontWeight: '700',
-			letterSpacing: gameName.length > 28 ? '0.15px' : '0.4px',
-			color: '#e6ecf2',
+			letterSpacing: '0.4px',
+			color: 'rgba(240,244,248,0.82)',
+			textShadow: '0 1px 3px rgba(0,0,0,0.85)',
 			writingMode: 'vertical-rl',
 			textOrientation: 'mixed',
 			whiteSpace: 'nowrap',
-			maxHeight: `${Math.round(boxHeight * 0.82)}px`,
+			maxHeight: `${Math.round(boxHeight * 0.65)}px`,
 			overflow: 'hidden',
 			textOverflow: 'ellipsis',
 		});
-		spine.appendChild(title);
-		return spine;
+		spine.appendChild(dev);
 	}
 
-	const logo = doc.createElement('img');
-	logo.draggable = false;
-	logo.style.maxWidth = `${Math.round(boxHeight * 0.55)}px`;
-	logo.onerror = () => {
-		logo.remove();
-		const label = doc.createElement('span');
-		label.textContent = 'STEAM PC';
-		label.style.fontSize = '8px';
-		label.style.fontWeight = '700';
-		label.style.letterSpacing = '1.5px';
-		label.style.color = 'rgba(255,255,255,0.45)';
-		label.style.transform = 'rotate(90deg)';
-		label.style.whiteSpace = 'nowrap';
-		spine.appendChild(label);
-	};
-	logo.src = logoUrl;
-	spine.appendChild(logo);
 	return spine;
 }
 
@@ -129,17 +128,35 @@ function renderProceduralBackInto(
 	doc: Document,
 	backFace: HTMLElement,
 	details: SteamStoreDetails,
+	boxWidth: number,
 	boxHeight: number
 ) {
-	const sf = boxHeight / 440;
+	// Render at a fixed 440px-tall reference layout and scale uniformly to the exact inner face area
+	const refH = 440;
+	const innerH = Math.max(1, boxHeight - 8);
+	const innerW = Math.max(1, boxWidth - 6);
+	const scale = innerH / refH;
+	const refW = innerW / Math.max(0.1, scale);
+
 	backFace.innerHTML = '';
+
+	const outer = doc.createElement('div');
+	Object.assign(outer.style, {
+		width: '100%',
+		height: '100%',
+		overflow: 'hidden',
+		borderRadius: '2px 0 0 2px',
+		position: 'relative',
+		backgroundColor: '#0b0e14',
+	});
 
 	const wrap = doc.createElement('div');
 	Object.assign(wrap.style, {
-		width: '100%',
-		height: '100%',
+		width: `${refW}px`,
+		height: `${refH}px`,
+		transform: `scale(${scale})`,
+		transformOrigin: 'top left',
 		background: 'linear-gradient(180deg, #161a22 0%, #0f131a 65%, #0b0e14 100%)',
-		borderRadius: '2px 0 0 2px',
 		overflow: 'hidden',
 		display: 'flex',
 		flexDirection: 'column',
@@ -177,17 +194,17 @@ function renderProceduralBackInto(
 	const body = doc.createElement('div');
 	Object.assign(body.style, {
 		flex: '1',
-		padding: `${Math.max(4, Math.round(8 * sf))}px ${Math.max(6, Math.round(10 * sf))}px`,
+		padding: '8px 12px',
 		display: 'flex',
 		flexDirection: 'column',
-		gap: `${Math.max(3, Math.round(6 * sf))}px`,
+		gap: '6px',
 		overflow: 'hidden',
 	});
 
 	const titleEl = doc.createElement('div');
 	titleEl.textContent = details.name;
 	Object.assign(titleEl.style, {
-		fontSize: `${Math.max(6, Math.round(10 * sf))}px`,
+		fontSize: '10.5px',
 		fontWeight: '800',
 		color: '#f2f6fa',
 		textTransform: 'uppercase',
@@ -202,8 +219,8 @@ function renderProceduralBackInto(
 		const desc = doc.createElement('div');
 		desc.textContent = details.shortDescription;
 		Object.assign(desc.style, {
-			fontSize: `${Math.max(5, Math.round(7.8 * sf))}px`,
-			lineHeight: '1.28',
+			fontSize: '8px',
+			lineHeight: '1.3',
 			color: '#c2cbd6',
 			display: '-webkit-box',
 			webkitLineClamp: '7',
@@ -218,20 +235,20 @@ function renderProceduralBackInto(
 		Object.assign(badgeRow.style, {
 			display: 'flex',
 			flexWrap: 'wrap',
-			gap: `${Math.max(2, Math.round(3 * sf))}px`,
+			gap: '4px',
 			marginTop: 'auto',
 		});
 		for (const badge of details.badges.slice(0, 3)) {
 			const chip = doc.createElement('span');
 			chip.textContent = badge;
 			Object.assign(chip.style, {
-				fontSize: `${Math.max(4.5, Math.round(6 * sf))}px`,
+				fontSize: '6.5px',
 				fontWeight: '600',
 				color: '#d0dae6',
 				backgroundColor: 'rgba(255,255,255,0.08)',
 				border: '1px solid rgba(255,255,255,0.14)',
 				borderRadius: '2px',
-				padding: '1px 3px',
+				padding: '1.5px 5px',
 				whiteSpace: 'nowrap',
 			});
 			badgeRow.appendChild(chip);
@@ -244,7 +261,7 @@ function renderProceduralBackInto(
 		Object.assign(grid.style, {
 			display: 'grid',
 			gridTemplateColumns: details.screenshots.length > 1 ? '1fr 1fr' : '1fr',
-			gap: `${Math.max(3, Math.round(5 * sf))}px`,
+			gap: '6px',
 			marginTop: details.badges.length > 0 ? '0' : 'auto',
 		});
 		for (const shot of details.screenshots) {
@@ -269,18 +286,18 @@ function renderProceduralBackInto(
 	// Footer
 	const footer = doc.createElement('div');
 	Object.assign(footer.style, {
-		padding: `${Math.max(4, Math.round(6 * sf))}px ${Math.max(6, Math.round(10 * sf))}px`,
+		padding: '6px 12px',
 		backgroundColor: 'rgba(0,0,0,0.45)',
 		borderTop: '1px solid rgba(255,255,255,0.08)',
 		display: 'flex',
 		flexDirection: 'column',
-		gap: `${Math.max(2, Math.round(4 * sf))}px`,
+		gap: '4px',
 	});
 
-	if (boxHeight >= 360 && details.minRequirements) {
+	if (details.minRequirements) {
 		const reqEl = doc.createElement('div');
 		Object.assign(reqEl.style, {
-			fontSize: `${Math.max(5.5, Math.round(6.2 * sf))}px`,
+			fontSize: '6.2px',
 			lineHeight: '1.25',
 			color: '#9aa4b0',
 			display: '-webkit-box',
@@ -301,7 +318,7 @@ function renderProceduralBackInto(
 		display: 'flex',
 		alignItems: 'center',
 		justifyContent: 'space-between',
-		fontSize: `${Math.max(4.5, Math.round(6 * sf))}px`,
+		fontSize: '6.2px',
 		color: '#8893a0',
 	});
 	const devSpan = doc.createElement('span');
@@ -321,7 +338,8 @@ function renderProceduralBackInto(
 	footer.appendChild(creditsRow);
 	wrap.appendChild(footer);
 
-	backFace.appendChild(wrap);
+	outer.appendChild(wrap);
+	backFace.appendChild(outer);
 }
 
 function toggleSteamGlare(parent: HTMLElement, hide: boolean) {
@@ -439,7 +457,7 @@ function mountInline3D(
 	box.className = 'bigbox-inline-box';
 
 	let rotX = REST_ROT_X;
-	let rotY = REST_ROT_Y;
+	let rotY = getRestRotY();
 	let dragging = false;
 	let moved = false;
 	let startX = 0;
@@ -510,7 +528,9 @@ function mountInline3D(
 
 		leftFace.innerHTML = '';
 		leftFace.classList.add('bigbox-case-sleeve-spine');
-		leftFace.appendChild(createProceduralSpine(doc, steamAssets.logo, h, d));
+		leftFace.appendChild(
+			createProceduralSpine(doc, fallbackCover || steamAssets.front, h, d, getLocalSteamAppName(appId) || img.alt || undefined)
+		);
 		rightFace.innerHTML = '';
 		rightFace.classList.add('bigbox-plastic-right');
 
@@ -525,9 +545,11 @@ function mountInline3D(
 		loadedStoreDetails = true;
 		fetchSteamStoreDetails(appId).then((details) => {
 			if (!details || !doc.contains(scene)) return;
-			renderProceduralBackInto(doc, backFace, details, h);
+			renderProceduralBackInto(doc, backFace, details, w, h);
 			leftFace.innerHTML = '';
-			leftFace.appendChild(createProceduralSpine(doc, steamAssets.logo, h, d, details.name));
+			leftFace.appendChild(
+				createProceduralSpine(doc, fallbackCover || steamAssets.front, h, d, details.name, details.developers)
+			);
 		});
 	};
 
@@ -636,7 +658,7 @@ function mountInline3D(
 				box.classList.add('auto-spinning');
 			} else {
 				// Subtle tactile lift on hover
-				box.style.transform = `translateY(-4px) scale3d(0.94, 0.94, 0.94) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+				box.style.transform = `translateY(-4px) scale3d(0.98, 0.98, 0.98) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
 			}
 		}
 	});
@@ -647,7 +669,7 @@ function mountInline3D(
 		if (persistent && getPluginSettings().always3DShelf) {
 			// Smoothly return to static angled 3D shelf pose
 			rotX = REST_ROT_X;
-			rotY = REST_ROT_Y;
+			rotY = getRestRotY();
 			parent.classList.remove('bigbox-inline-active');
 			applyTransform();
 		} else {
@@ -763,7 +785,9 @@ export function openNative3DModal(doc: Document, appId: string, coverUrl?: strin
 
 	const leftFace = makeFace(d, h, `rotateY(-90deg) translateZ(${halfW}px)`);
 	leftFace.classList.add('bigbox-inline-face-spine', 'bigbox-case-sleeve-spine');
-	leftFace.appendChild(createProceduralSpine(doc, steamAssets.logo, h, d));
+	leftFace.appendChild(
+		createProceduralSpine(doc, coverUrl || steamAssets.front, h, d, getLocalSteamAppName(appId))
+	);
 
 	const rightFace = makeFace(d, h, `rotateY(90deg) translateZ(${halfW}px)`);
 	rightFace.classList.add('bigbox-inline-face-spine', 'bigbox-plastic-right');
@@ -899,9 +923,11 @@ export function openNative3DModal(doc: Document, appId: string, coverUrl?: strin
 
 	fetchSteamStoreDetails(appId).then((details) => {
 		if (!details || !doc.contains(backdrop)) return;
-		renderProceduralBackInto(doc, backFace, details, h);
+		renderProceduralBackInto(doc, backFace, details, w, h);
 		leftFace.innerHTML = '';
-		leftFace.appendChild(createProceduralSpine(doc, steamAssets.logo, h, d, details.name));
+		leftFace.appendChild(
+			createProceduralSpine(doc, coverUrl || steamAssets.front, h, d, details.name, details.developers)
+		);
 	});
 }
 

@@ -1,16 +1,8 @@
 import { definePlugin, Field, Millennium } from 'millennium';
-import React, { useEffect, useState } from 'react';
-import { BoxViewer3D } from './BoxViewer3D';
-import {
-	fetchSteamStoreDetails,
-	getPluginSettings,
-	getSteamFallbackAssets,
-	savePluginSettings,
-	SteamStoreDetails,
-} from './bigbox';
+import React, { useState } from 'react';
+import { getPluginSettings, savePluginSettings } from './bigbox';
 import { attachShelf3DToDocument, notifyShelfModeChanged } from './shelf3d';
 
-const PREVIEW_APP_ID = '292030';
 const attachedWindows = new WeakSet<Document>();
 
 function attachToPopupWindow(popupWin: Window | undefined) {
@@ -46,31 +38,28 @@ function initSteamWindowsHook() {
 }
 
 const SettingsContent: React.FC = () => {
-	const [previewDetails, setPreviewDetails] = useState<SteamStoreDetails | null>(null);
 	const [always3DShelf, setAlways3DShelf] = useState<boolean>(() => getPluginSettings().always3DShelf);
 	const [hoverAutoSpin, setHoverAutoSpin] = useState<boolean>(() => getPluginSettings().hoverAutoSpin);
-
-	useEffect(() => {
-		let cancelled = false;
-		fetchSteamStoreDetails(PREVIEW_APP_ID).then((res) => {
-			if (!cancelled) setPreviewDetails(res);
-		});
-		return () => {
-			cancelled = true;
-		};
-	}, []);
+	const [shelfTilt, setShelfTilt] = useState<'left' | 'right'>(() => getPluginSettings().shelfTilt);
 
 	const toggleAlways3DShelf = () => {
 		const next = !always3DShelf;
 		setAlways3DShelf(next);
-		savePluginSettings({ always3DShelf: next, hoverAutoSpin });
+		savePluginSettings({ always3DShelf: next, hoverAutoSpin, shelfTilt });
 		notifyShelfModeChanged();
 	};
 
 	const toggleHoverAutoSpin = () => {
 		const next = !hoverAutoSpin;
 		setHoverAutoSpin(next);
-		savePluginSettings({ always3DShelf, hoverAutoSpin: next });
+		savePluginSettings({ always3DShelf, hoverAutoSpin: next, shelfTilt });
+	};
+
+	const changeShelfTilt = (next: 'left' | 'right') => {
+		if (next === shelfTilt) return;
+		setShelfTilt(next);
+		savePluginSettings({ always3DShelf, hoverAutoSpin, shelfTilt: next });
+		notifyShelfModeChanged(true);
 	};
 
 	return (
@@ -98,6 +87,46 @@ const SettingsContent: React.FC = () => {
 			</Field>
 
 			<Field
+				label="Case Orientation"
+				description="Choose whether cases on the shelf angle slightly to the left (showing the spine) or to the right."
+			>
+				<div style={{ display: 'flex', gap: '6px' }}>
+					<button
+						type="button"
+						onClick={() => changeShelfTilt('left')}
+						style={{
+							backgroundColor: shelfTilt === 'left' ? '#1a9fff' : '#2a475e',
+							color: '#fff',
+							border: 'none',
+							borderRadius: '4px',
+							padding: '6px 12px',
+							fontSize: '12px',
+							fontWeight: 600,
+							cursor: 'pointer',
+						}}
+					>
+						Left
+					</button>
+					<button
+						type="button"
+						onClick={() => changeShelfTilt('right')}
+						style={{
+							backgroundColor: shelfTilt === 'right' ? '#1a9fff' : '#2a475e',
+							color: '#fff',
+							border: 'none',
+							borderRadius: '4px',
+							padding: '6px 12px',
+							fontSize: '12px',
+							fontWeight: 600,
+							cursor: 'pointer',
+						}}
+					>
+						Right
+					</button>
+				</div>
+			</Field>
+
+			<Field
 				label="Auto-Spin on Hover"
 				description="Automatically rotates a 3D case in the library grid while hovering your cursor over it."
 			>
@@ -118,13 +147,6 @@ const SettingsContent: React.FC = () => {
 					{hoverAutoSpin ? 'Enabled' : 'Disabled'}
 				</button>
 			</Field>
-
-			<BoxViewer3D
-				steamFallback={getSteamFallbackAssets(PREVIEW_APP_ID)}
-				storeDetails={previewDetails}
-				autoRotate={true}
-				height="380px"
-			/>
 		</div>
 	);
 };

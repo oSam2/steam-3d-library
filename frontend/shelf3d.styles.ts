@@ -105,10 +105,10 @@ export const SHELF_3D_CSS = `
 
 @keyframes bigbox-hover-spin {
 	from {
-		transform: scale3d(0.9, 0.9, 0.9) rotateX(4deg) rotateY(-18deg);
+		transform: scale3d(0.94, 0.94, 0.94) rotateX(4deg) rotateY(-22deg);
 	}
 	to {
-		transform: scale3d(0.9, 0.9, 0.9) rotateX(4deg) rotateY(342deg);
+		transform: scale3d(0.94, 0.94, 0.94) rotateX(4deg) rotateY(338deg);
 	}
 }
 
@@ -130,7 +130,7 @@ export const SHELF_3D_CSS = `
 .bigbox-floor-shadow {
 	position: absolute;
 	left: 52%;
-	bottom: 4px;
+	bottom: -4px;
 	width: 78%;
 	height: 14px;
 	border-radius: 50%;
@@ -167,7 +167,8 @@ export const SHELF_3D_CSS = `
 
 .bigbox-inline-face-front {
 	box-shadow:
-		inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+		inset -1px 0 0 rgba(255, 255, 255, 0.24),
+		inset 0 1px 0 rgba(255, 255, 255, 0.14),
 		14px 16px 26px rgba(0, 0, 0, 0.62);
 }
 
@@ -187,10 +188,11 @@ export const SHELF_3D_CSS = `
 	box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.65);
 }
 
-/* Matte polypropylene plastic texture + realistic opening seam groove (top, bottom, right edge) */
+/* Matte polypropylene plastic texture + realistic opening seam groove (stops before the spine hinge) */
 .bigbox-plastic-edge {
 	background-color: #161a21 !important;
 	background-image:
+		linear-gradient(90deg, #181c23 0%, #181c23 4%, transparent 6%),
 		linear-gradient(
 			180deg,
 			rgba(255, 255, 255, 0.08) 0%,
@@ -223,7 +225,7 @@ export const SHELF_3D_CSS = `
 		),
 		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E") !important;
 	box-shadow:
-		inset 1px 0 1px rgba(255, 255, 255, 0.12),
+		inset 1px 0 0 rgba(255, 255, 255, 0.24),
 		inset -1px 0 2px rgba(0, 0, 0, 0.75) !important;
 }
 
@@ -283,6 +285,22 @@ export const SHELF_3D_CSS = `
 	border-top: 1px solid rgba(255, 255, 255, 0.14);
 	border-right: 1px solid rgba(255, 255, 255, 0.14);
 	border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+	background:
+		linear-gradient(
+			90deg,
+			rgba(0, 0, 0, 0.42) 0px,
+			rgba(255, 255, 255, 0.2) 2px,
+			rgba(0, 0, 0, 0.26) 4px,
+			rgba(255, 255, 255, 0.08) 7px,
+			transparent 12px
+		),
+		linear-gradient(
+			118deg,
+			rgba(255, 255, 255, 0.14) 0%,
+			rgba(255, 255, 255, 0.03) 34%,
+			transparent 52%,
+			rgba(255, 255, 255, 0.05) 100%
+		);
 }
 
 .bigbox-case-sleeve-back::after {
@@ -291,6 +309,22 @@ export const SHELF_3D_CSS = `
 	border-top: 1px solid rgba(255, 255, 255, 0.14);
 	border-left: 1px solid rgba(255, 255, 255, 0.14);
 	border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+	background:
+		linear-gradient(
+			270deg,
+			rgba(0, 0, 0, 0.42) 0px,
+			rgba(255, 255, 255, 0.2) 2px,
+			rgba(0, 0, 0, 0.26) 4px,
+			rgba(255, 255, 255, 0.08) 7px,
+			transparent 12px
+		),
+		linear-gradient(
+			118deg,
+			rgba(255, 255, 255, 0.14) 0%,
+			rgba(255, 255, 255, 0.03) 34%,
+			transparent 52%,
+			rgba(255, 255, 255, 0.05) 100%
+		);
 }
 
 .bigbox-case-sleeve-spine::after {
@@ -320,9 +354,9 @@ export const SHELF_3D_CSS = `
 .bigbox-inline-spine img {
 	width: auto !important;
 	height: auto !important;
-	max-height: 75%;
 	object-fit: contain !important;
 	transform: rotate(90deg);
+	flex-shrink: 0;
 }
 
 .bigbox-inline-hint {
