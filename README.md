@@ -4,10 +4,17 @@ A [Millennium](https://steambrew.app/) plugin inspired by classic physical PC ga
 
 It uses pure CSS 3D transforms instead of WebGL to stay light on memory and CPU, and generates a matching spine and back cover for each game using its Steam Store data (synopsis in your language, screenshots, tags, and minimum requirements).
 
-![Preview 1](images/image.jpg)
-![Preview 2](images/image-1.jpg)
-![Preview 3](images/image-2.jpg)
-![Preview 4](images/image-3.jpg)
+### Fullscreen View
+![Fullscreen View](images/image.jpg)
+
+### Left
+![Left](images/image-1.jpg)
+
+### Right
+![Right](images/image-2.jpg)
+
+### Medium Size
+![Medium Size](images/image-3.jpg)
 
 ## What it does
 
