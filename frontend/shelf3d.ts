@@ -562,6 +562,11 @@ function mountInline3D(
 	box.appendChild(topFace);
 	box.appendChild(bottomFace);
 
+	const hoverGlow = doc.createElement('img');
+	hoverGlow.className = 'bigbox-hover-glow';
+	hoverGlow.draggable = false;
+	hoverGlow.src = fallbackCover || steamAssets.front;
+
 	const floorShadow = doc.createElement('div');
 	floorShadow.className = 'bigbox-floor-shadow';
 
@@ -569,6 +574,7 @@ function mountInline3D(
 	hint.className = 'bigbox-inline-hint';
 	hint.textContent = 'Drag to rotate 3D';
 
+	scene.appendChild(hoverGlow);
 	scene.appendChild(floorShadow);
 	scene.appendChild(box);
 	scene.appendChild(hint);
@@ -658,7 +664,7 @@ function mountInline3D(
 				box.classList.add('auto-spinning');
 			} else {
 				// Subtle tactile lift on hover
-				box.style.transform = `translateY(-4px) scale3d(0.98, 0.98, 0.98) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+				box.style.transform = `translateY(-2px) scale3d(0.96, 0.96, 0.96) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
 			}
 		}
 	});

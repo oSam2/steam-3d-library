@@ -19,15 +19,20 @@ export const SHELF_3D_CSS = `
 	overflow: visible !important;
 }
 
-/* Hide Steam's default diagonal glass/gloss/shine overlay when 3D box is active */
+/* Hide Steam's default diagonal glass/gloss/shine/glow overlays when 3D box is active */
 .bigbox-inline-host.bigbox-inline-3d-mounted [class*="Gloss"],
 .bigbox-inline-host.bigbox-inline-3d-mounted [class*="Shine"],
 .bigbox-inline-host.bigbox-inline-3d-mounted [class*="HoverOverlay"],
 .bigbox-inline-host.bigbox-inline-3d-mounted [class*="Glare"],
-*:has(> .bigbox-inline-host.bigbox-inline-3d-mounted) > [class*="Gloss"],
-*:has(> .bigbox-inline-host.bigbox-inline-3d-mounted) > [class*="Shine"],
-*:has(> .bigbox-inline-host.bigbox-inline-3d-mounted) > [class*="HoverOverlay"],
-*:has(> .bigbox-inline-host.bigbox-inline-3d-mounted) > [class*="Glare"] {
+.bigbox-inline-host.bigbox-inline-3d-mounted [class*="Glow"],
+.bigbox-inline-host.bigbox-inline-3d-mounted [class*="Blur"],
+.bigbox-transparent-ancestor > [class*="Gloss"],
+.bigbox-transparent-ancestor > [class*="Shine"],
+.bigbox-transparent-ancestor > [class*="HoverOverlay"],
+.bigbox-transparent-ancestor > [class*="Glare"],
+.bigbox-transparent-ancestor > [class*="Glow"],
+.bigbox-transparent-ancestor > [class*="Blur"],
+.bigbox-transparent-ancestor > [class*="Reflection"] {
 	display: none !important;
 	opacity: 0 !important;
 }
@@ -127,6 +132,28 @@ export const SHELF_3D_CSS = `
 	opacity: 0 !important;
 }
 
+.bigbox-hover-glow {
+	position: absolute;
+	inset: 4px;
+	border-radius: 50%;
+	object-fit: cover;
+	width: calc(100% - 8px);
+	height: calc(100% - 8px);
+	filter: blur(28px) saturate(1.7) brightness(1.08);
+	opacity: 0;
+	transition: opacity 0.24s ease;
+	pointer-events: none;
+	z-index: 0;
+}
+
+.bigbox-inline-scene:hover .bigbox-hover-glow {
+	opacity: 0.68;
+}
+
+.bigbox-inline-scene.dragging .bigbox-hover-glow {
+	opacity: 0;
+}
+
 .bigbox-floor-shadow {
 	position: absolute;
 	left: 52%;
@@ -142,7 +169,29 @@ export const SHELF_3D_CSS = `
 	z-index: 0;
 }
 
-.bigbox-inline-scene:hover .bigbox-floor-shadow {
+.bigbox-inline-scene:hover .bigbox-hover-glow {
+	position: absolute;
+	inset: 4px;
+	border-radius: 50%;
+	object-fit: cover;
+	width: calc(100% - 8px);
+	height: calc(100% - 8px);
+	filter: blur(28px) saturate(1.7) brightness(1.08);
+	opacity: 0;
+	transition: opacity 0.24s ease;
+	pointer-events: none;
+	z-index: 0;
+}
+
+.bigbox-inline-scene:hover .bigbox-hover-glow {
+	opacity: 0.68;
+}
+
+.bigbox-inline-scene.dragging .bigbox-hover-glow {
+	opacity: 0;
+}
+
+.bigbox-floor-shadow {
 	transform: translateX(-48%) scale(1.08);
 	opacity: 0.65;
 }
