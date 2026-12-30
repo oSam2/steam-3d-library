@@ -453,6 +453,24 @@ function mountInline3D(
 		}
 	});
 
+	const closeBtn = doc.createElement('button');
+	closeBtn.type = 'button';
+	closeBtn.textContent = '✕';
+	closeBtn.title = 'Close (Esc)';
+	Object.assign(closeBtn.style, {
+		position: 'absolute',
+		top: '20px',
+		right: '24px',
+		zIndex: '20',
+		background: 'rgba(23, 26, 33, 0.85)',
+		color: '#c7d5e0',
+		border: '1px solid rgba(255, 255, 255, 0.18)',
+		borderRadius: '6px',
+		fontSize: '16px',
+		cursor: 'pointer',
+		padding: '5px 11px',
+	});
+
 	const box = doc.createElement('div');
 	box.className = 'bigbox-inline-box';
 
@@ -731,7 +749,10 @@ export function openNative3DModal(doc: Document, appId: string, coverUrl?: strin
 	backdrop.id = 'bigbox-native-modal';
 	Object.assign(backdrop.style, {
 		position: 'fixed',
-		inset: '0',
+		top: '38px',
+		left: '0',
+		right: '0',
+		bottom: '0',
 		zIndex: '99999',
 		background: 'radial-gradient(circle at 50% 45%, rgba(28, 42, 58, 0.96), rgba(10, 14, 20, 0.98) 75%)',
 		display: 'flex',
@@ -742,6 +763,26 @@ export function openNative3DModal(doc: Document, appId: string, coverUrl?: strin
 		userSelect: 'none',
 		touchAction: 'none',
 		overflow: 'hidden',
+		WebkitAppRegion: 'no-drag',
+	});
+
+	const closeBtn = doc.createElement('button');
+	closeBtn.type = 'button';
+	closeBtn.textContent = '✕';
+	closeBtn.title = 'Close (Esc)';
+	Object.assign(closeBtn.style, {
+		position: 'absolute',
+		top: '16px',
+		right: '20px',
+		zIndex: '30',
+		background: 'rgba(23, 26, 33, 0.9)',
+		color: '#ffffff',
+		border: '1px solid rgba(255, 255, 255, 0.22)',
+		borderRadius: '6px',
+		fontSize: '16px',
+		cursor: 'pointer',
+		padding: '6px 12px',
+		WebkitAppRegion: 'no-drag',
 	});
 
 	const box = doc.createElement('div');
@@ -824,6 +865,7 @@ export function openNative3DModal(doc: Document, appId: string, coverUrl?: strin
 		whiteSpace: 'nowrap',
 	});
 
+	backdrop.appendChild(closeBtn);
 	backdrop.appendChild(box);
 	backdrop.appendChild(helper);
 
@@ -859,7 +901,13 @@ export function openNative3DModal(doc: Document, appId: string, coverUrl?: strin
 	const close = () => {
 		win.cancelAnimationFrame(rafId);
 		doc.removeEventListener('keydown', onKeyDown);
+		doc.removeEventListener('visibilitychange', onVisibilityChange);
+		win.removeEventListener('pagehide', close);
 		backdrop.remove();
+	};
+
+	const onVisibilityChange = () => {
+		if (doc.hidden) close();
 	};
 
 	const onKeyDown = (e: KeyboardEvent) => {
@@ -868,8 +916,26 @@ export function openNative3DModal(doc: Document, appId: string, coverUrl?: strin
 		}
 	};
 
+	closeBtn.addEventListener('pointerdown', (e) => {
+		e.stopPropagation();
+		e.preventDefault();
+		close();
+	});
+	closeBtn.addEventListener('click', (e) => {
+		e.stopPropagation();
+		close();
+	});
+
+	let movedInModal = false;
+	let downX = 0;
+	let downY = 0;
+
 	backdrop.addEventListener('pointerdown', (e) => {
+		if (e.target === closeBtn) return;
 		dragging = true;
+		movedInModal = false;
+		downX = e.clientX;
+		downY = e.clientY;
 		lastX = e.clientX;
 		lastY = e.clientY;
 		velX = 0;
@@ -884,6 +950,9 @@ export function openNative3DModal(doc: Document, appId: string, coverUrl?: strin
 		const dy = e.clientY - lastY;
 		lastX = e.clientX;
 		lastY = e.clientY;
+		if (!movedInModal && Math.hypot(e.clientX - downX, e.clientY - downY) > 5) {
+			movedInModal = true;
+		}
 		velX = dx * 0.45;
 		velY = -dy * 0.45;
 		rotY += dx * 0.45;
@@ -897,6 +966,10 @@ export function openNative3DModal(doc: Document, appId: string, coverUrl?: strin
 		backdrop.style.cursor = 'grab';
 		if (backdrop.hasPointerCapture(e.pointerId)) {
 			backdrop.releasePointerCapture(e.pointerId);
+		}
+		// Quick click on the dark backdrop outside the 3D box closes the modal
+		if (!movedInModal && e.target === backdrop) {
+			close();
 		}
 	};
 
@@ -923,6 +996,8 @@ export function openNative3DModal(doc: Document, appId: string, coverUrl?: strin
 	});
 
 	doc.addEventListener('keydown', onKeyDown);
+	doc.addEventListener('visibilitychange', onVisibilityChange);
+	win.addEventListener('pagehide', close);
 	doc.body.appendChild(backdrop);
 	applyTransform();
 	rafId = win.requestAnimationFrame(tick);
@@ -1096,6 +1171,7 @@ export function attachShelf3DToDocument(doc: Document, onExpand?: ExpandModalHan
 			mutationObserver.disconnect();
 			intersectionObserver.disconnect();
 			resizeObserver.disconnect();
+			doc.getElementById('bigbox-native-modal')?.remove();
 			if (scanTimer !== null) {
 				(doc.defaultView || window).clearTimeout(scanTimer);
 			}
